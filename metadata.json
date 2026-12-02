@@ -1,0 +1,6 @@
+{
+  "name": "SPLITMATE — Group Expense & Bill Splitter",
+  "description": "Split Fair. Settle Easy. A local-first group expense management and intelligent simplified debt settlement application.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
