@@ -1,128 +1,191 @@
+<div align="center">
+
 # SPLITMATE — Group Expense & Bill Splitter
 
-> **Split Fair. Settle Easy.**
+### *Split Fair. Settle Easy.*
 
-A local-first, privacy-focused group expense management and bill-splitting web application built with React, TypeScript, Tailwind CSS, and Recharts. Designed for friends, roommates, families, students, and travel groups to track shared expenses, compute exact individual balances, and settle outstanding debts in fewer transfers—all running directly in the browser with zero backend servers or external API calls.
+A modern, privacy-first group expense management and bill-splitting web application built with **React**, **TypeScript**, **Tailwind CSS**, and **Recharts**—running 100% locally in the browser with an intelligent simplified debt settlement engine.
 
-**Live Demo:** [https://splitmate-group-expense-bill-splitt.vercel.app/](https://splitmate-group-expense-bill-splitt.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-356AE6?style=for-the-badge&logo=vercel&logoColor=white)](https://splitmate-group-expense-bill-splitt.vercel.app/)
+[![React](https://img.shields.io/badge/React-19-14213D?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
+
+**[Open Live Application →](https://splitmate-group-expense-bill-splitt.vercel.app/)**
+
+</div>
 
 ---
 
-## Key Features
+## Table of Contents
 
-### Financial Dashboard & Multi-Currency Overview
-- Real-time summary cards for **Total Groups**, **Total Expenses**, **You Owe**, and **You're Owed**.
-- Supports **INR (`₹`)**, **USD (`$`)**, **EUR (`€`)**, and **GBP (`£`)**—each group maintains its own independent currency, and dashboard totals are grouped by currency without mixing or auto-converting amounts.
-- Displays active groups, the latest five expense activities, and a settlement overview with recently completed payments.
-- Clean first-launch onboarding experience with an optional, removable **Sample Data Mode**.
+- [Overview](#overview)
+- [Core Features](#core-features)
+- [Simplified Settlement Algorithm](#simplified-settlement-algorithm)
+- [Financial Accuracy & Data Integrity](#financial-accuracy--data-integrity)
+- [Tech Stack](#tech-stack)
+- [Project Architecture](#project-architecture)
+- [LocalStorage Data Model](#localstorage-data-model)
+- [Getting Started](#getting-started)
+- [Deployment](#deployment)
+- [Disclaimer](#disclaimer)
 
-### Group & Participant Management
-- Create, edit, search, filter, sort, and delete expense groups with custom icons, descriptions, group types (`Trip`, `Roommates`, `Friends`, `Family`, `College`, `Event`, `Other`), and currencies.
-- Add and edit group members with custom avatar colors and optional contact details (stored locally for reference).
-- **Financial Record Protection:** Prevents removing members who have unsettled balances or are referenced in historical expenses or settlements, preserving ledger integrity.
+---
 
-### Expense Tracking & Exact Minor-Unit Splitting
-- Record, inspect, edit, and delete shared expenses with a pre-save **Review & Confirm** breakdown step.
-- Flexible participant selection per expense—supports partial group participation as well as cases where the **payer did not participate** in the expense.
-- All monetary arithmetic uses **integer minor currency units** (e.g., paise/cents) with deterministic remainder distribution so individual shares always sum to the exact expense total and every group ledger stays zero-sum balanced.
-- Full search and multi-filter support across groups, categories, payers, participants, date ranges, and amount ranges.
+## Overview
 
-### Intelligent Simplified Settlement Engine
-- Consolidates overlapping group debts into a practical set of direct **Payer → Receiver** payment instructions using a **deterministic greedy matching algorithm**.
-- Every generated plan runs through an internal **6-point verification check** confirming every debtor is covered, every creditor receives their exact credit, no member overpays, and all simulated post-settlement balances equal zero.
-- Supports **full** and **partial settlements** with local confirmation prompts, recording payments in settlement history without altering original expense records.
+**SPLITMATE** eliminates the confusion of manually tracking shared bills across trips, roommates, college groups, family outings, and events. Users can create multiple groups in independent currencies, select exactly who participated in every expense, inspect real-time individual balances, and settle outstanding debts with minimal direct transfers.
 
-### Spending Analytics & Interactive Charts
-- Powered by **Recharts**, calculated directly from locally stored transactions:
-  - **Category-Wise Expense Donut Chart** (amounts and percentages)
+Everything runs **entirely inside the browser** using `localStorage`—no backend servers, no external databases, no accounts, and no third-party API calls.
+
+---
+
+## Core Features
+
+### 1. Financial Dashboard
+- **Live Summary Cards:** Tracks **Total Groups**, **Total Expenses**, **You Owe**, and **You're Owed**, automatically recalculating on every change.
+- **Multi-Currency Grouping:** Supports **INR (`₹`)**, **USD (`$`)**, **EUR (`€`)**, and **GBP (`£`)**. Groups keep independent currencies and dashboard totals are grouped by currency without arbitrary conversion.
+- **Recent Activity & Active Groups:** Displays the latest five shared expenses, active group balances, and a settlement overview.
+- **Clean Onboarding:** Starts with an empty workspace on first launch, with an optional and easily removable **Sample Data Mode** to explore realistic scenarios.
+
+### 2. Group & Member Management
+- Create, edit, search, filter, sort, and delete groups with custom icons, descriptions, types (`Trip`, `Roommates`, `Friends`, `Family`, `College`, `Event`, `Other`), and currencies.
+- Add and edit group participants with custom avatar colors and optional contact details (stored locally for reference).
+- **Safe Member Removal Guard:** Blocks removing members who still have unsettled balances or appear in historical expenses/settlements so audit records are never corrupted.
+
+### 3. Expense Recording & Equal Splitting
+- Full CRUD workflow for shared expenses with a **Review & Confirm** breakdown step prior to saving.
+- **Custom Participant Selection:** Choose any subset of group members per expense, including cases where the **payer did not participate** in the expense.
+- **Edit Reversal:** Editing or deleting an expense cleanly recalculates all balances, charts, and settlement plans without double-counting.
+- **Global & Group Expense Ledger:** Search and combine filters across group, category, payer, participant, date range, amount range, and sort order.
+
+### 4. Intelligent Simplified Settlements
+- Consolidates overlapping group IOUs into a clean list of direct **Payer → Receiver** instructions.
+- Supports both **Full Settlements** and **Partial Settlements** with explicit confirmation dialogs.
+- Maintains a filterable **Settlement History** log without mutating original expense records.
+
+### 5. Interactive Spending Analytics
+- Built with **Recharts**, derived exclusively from real locally stored records:
+  - **Category-Wise Expense Donut Chart** (totals & percentage shares)
   - **Monthly Spending Trend Area Chart**
   - **Group Spending Comparison Bar Chart**
   - **Individual Contribution Chart** (Total Paid vs. Expense Share)
-- Filterable by group, currency scope, and preset or custom date ranges.
+- Filterable by group, currency, and preset (`All Time`, `30 Days`, `90 Days`) or custom date ranges.
 
-### Privacy-First LocalStorage, Themes & JSON Backups
-- **100% Client-Side:** No backend, no external databases, no API keys, and no external network requests.
-- Resilient LocalStorage persistence with graceful corruption recovery and referential integrity checks.
-- **Light Mode & Dark Mode** with persistent theme preferences.
-- **Export / Import JSON Backups** with full schema, unique ID, and relationship validation before restoring, plus a confirmed **Clear All Data** reset option.
+### 6. Themes, Persistence & Backup Management
+- **Light Mode & Dark Mode** toggle persisted in `localStorage`.
+- **JSON Export & Import:** Download complete local backups and restore them with full schema, unique-ID, and referential integrity validation before overwriting existing data.
+- **Confirmed Data Reset:** Safely clear all browser data with explicit confirmation.
+- **Fully Responsive:** Collapsible desktop sidebar, tablet-optimized grids, and compact mobile bottom navigation with slide-over drawer.
 
 ---
 
-## How the Simplified Settlement Algorithm Works
+## Simplified Settlement Algorithm
 
-1. **Compute Net Balances:** For each member in a group, `Expense Balance = Total Paid − Total Share`, adjusted by completed and partial settlements (`Outstanding Balance`). Pending suggestions are never subtracted from balances.
-2. **Partition & Sort:** Separate members into **Creditors** (positive balance) and **Debtors** (negative balance), sorted deterministically by outstanding amount descending.
-3. **Greedy Matching:** Repeatedly match the largest remaining debtor with the largest remaining creditor for `min(debt, credit)`, reducing both balances until all reach zero.
-4. **Verify:** Confirm internally that all simulated balances resolve to `0`, no debtor pays another debtor, no creditor pays another creditor, and total transfers match total outstanding debt. For `D` debtors and `C` creditors, transfer count is bounded between `max(D, C)` and `D + C − 1`.
+SPLITMATE uses a **deterministic greedy matching algorithm** operating on integer minor currency units (paise/cents) to simplify group debts:
 
-**Example:**
-- Balances: Rahul `+₹800`, Priya `+₹200`, Amit `-₹600`, Neha `-₹400`
-- Simplified Plan (3 transfers, `₹1,000` total):
-  1. Amit pays Rahul `₹600`
-  2. Neha pays Rahul `₹200`
-  3. Neha pays Priya `₹200`
+1. **Compute Net Balances:**
+   $$\text{Expense Balance} = \text{Total Paid} - \text{Total Share}$$
+   $$\text{Outstanding Balance} = \text{Expense Balance} + \text{Completed/Partial Settlement Adjustments}$$
+2. **Partition & Deterministic Sort:** Split non-zero balances into **Creditors** (`> 0`) and **Debtors** (`< 0`), sorted descending by magnitude with deterministic tie-breaking.
+3. **Greedy Matching:** Match the largest debtor with the largest creditor for $\min(\text{debt}, \text{credit})$, deduct from both, and repeat until all balances settle to zero.
+4. **Internal 6-Point Verification:** Every plan is verified before display to guarantee:
+   - Every debtor's balance is fully covered.
+   - Every creditor receives their exact receivable.
+   - Total transferred equals total outstanding debt.
+   - No debtor overpays and no creditor over-receives.
+   - No debtor-to-debtor, creditor-to-creditor, zero-value, or duplicate transfers exist.
+   - Every member's final simulated balance equals `0`.
+
+For `D` debtors and `C` creditors, transfer count is bounded between $\max(D, C)$ and $D + C - 1$.
+
+### Worked Example
+
+| Member | Net Balance |
+| :--- | ---: |
+| Rahul | `+₹800` |
+| Priya | `+₹200` |
+| Amit | `-₹600` |
+| Neha | `-₹400` |
+
+**Generated Simplified Plan (3 transfers · `₹1,000` total):**
+1. **Amit** pays **Rahul** `₹600`
+2. **Neha** pays **Rahul** `₹200`
+3. **Neha** pays **Priya** `₹200`
+
+---
+
+## Financial Accuracy & Data Integrity
+
+- **Integer Minor-Unit Arithmetic:** All splits, balances, and settlements are calculated in minor units (`₹1.00 = 100 paise`) to prevent floating-point rounding drift.
+- **Deterministic Remainder Distribution:** Indivisible amounts (e.g., `₹100 ÷ 3`) distribute remaining minor units (`₹33.34`, `₹33.33`, `₹33.33`) deterministically so `sum(shares) === expense.amount`.
+- **Zero-Sum Ledger Check:** Every group's net balances sum to `0`.
+- **Pending vs. Settled Separation:** Pending settlement suggestions are recommendations and are never subtracted from member balances until explicitly marked settled.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
-| --- | --- |
-| Frontend Framework | React 19 + TypeScript |
-| Build Tool | Vite |
-| Styling | Tailwind CSS v4 |
-| Icons | Lucide React |
-| Data Visualization | Recharts |
-| Persistence | Browser `localStorage` |
+| Category | Technology |
+| :--- | :--- |
+| **UI Framework** | React 19 |
+| **Language** | TypeScript |
+| **Styling** | Tailwind CSS v4 |
+| **Charts** | Recharts |
+| **Icons** | Lucide React |
+| **Build Tool** | Vite 8 |
+| **Storage** | Browser `localStorage` |
+| **Hosting** | Vercel |
 
 ---
 
-## Project Structure
+## Project Architecture
 
 ```text
 src/
 ├── components/
 │   ├── charts/
-│   │   └── ExpenseCharts.tsx        # Donut, trend, group comparison & contribution charts
+│   │   └── ExpenseCharts.tsx        # Category donut, monthly trend, group & member charts
 │   ├── common/
-│   │   ├── Avatar.tsx               # Member initials avatar
-│   │   ├── ConfirmDialog.tsx        # Reusable destructive/confirmation dialog
-│   │   ├── EmptyState.tsx           # Standardized empty states
-│   │   ├── Modal.tsx                # Accessible modal wrapper
-│   │   └── ToastContainer.tsx       # Action feedback notifications
+│   │   ├── Avatar.tsx               # Initials-based member avatar
+│   │   ├── ConfirmDialog.tsx        # Reusable confirmation modal
+│   │   ├── EmptyState.tsx           # Contextual empty-state views
+│   │   ├── Modal.tsx                # Accessible modal dialog
+│   │   └── ToastContainer.tsx       # Toast notifications
 │   ├── expenses/
-│   │   ├── ExpenseDetailModal.tsx   # Per-expense share breakdown viewer
-│   │   └── ExpenseFormModal.tsx     # Add/edit expense form with review step
+│   │   ├── ExpenseDetailModal.tsx   # Per-expense breakdown viewer
+│   │   └── ExpenseFormModal.tsx     # Expense creation/editing with confirmation step
 │   ├── groups/
-│   │   └── GroupFormModal.tsx       # Create/edit group modal
+│   │   └── GroupFormModal.tsx       # Group creation/editing form
 │   ├── layout/
-│   │   └── AppLayout.tsx            # Collapsible desktop sidebar + mobile navigation
+│   │   └── AppLayout.tsx            # Desktop sidebar, top bar & mobile navigation
 │   ├── members/
-│   │   └── MemberFormModal.tsx      # Add/edit member modal
+│   │   └── MemberFormModal.tsx      # Member creation/editing form
 │   └── settlements/
 │       └── SettleUpModal.tsx        # Full & partial local settlement confirmation
 ├── hooks/
-│   └── useSplitmate.tsx             # Central React Context & LocalStorage sync
+│   └── useSplitmate.tsx             # Global state provider & LocalStorage synchronization
 ├── pages/
-│   ├── Analytics.tsx                # Overall KPIs and Recharts visualizations
-│   ├── Dashboard.tsx                # Multi-currency summary, active groups & activity
-│   ├── Expenses.tsx                 # Global expense ledger with multi-filters
-│   ├── GroupDetails.tsx             # Group overview, balances, history & settlements
-│   ├── Groups.tsx                   # Group directory with search, filters & CRUD
-│   ├── Settings.tsx                 # Profile, default currency, theme & JSON backup
-│   └── Settlements.tsx              # Simplified payment plans & settlement history
+│   ├── Analytics.tsx                # KPI summary cards & Recharts dashboards
+│   ├── Dashboard.tsx                # Financial overview, active groups & recent activity
+│   ├── Expenses.tsx                 # Searchable & filterable cross-group expense ledger
+│   ├── GroupDetails.tsx             # Group summary, members, expenses & settlements tabs
+│   ├── Groups.tsx                   # Group directory with search, filter & CRUD actions
+│   ├── Settings.tsx                 # Profile, currency, theme, sample data & JSON backup
+│   └── Settlements.tsx              # Simplified settlement plans & completed history
 ├── services/
-│   ├── balanceService.ts            # Minor-unit balance engine & removal guard
+│   ├── balanceService.ts            # Minor-unit balance engine & member removal guard
 │   ├── sampleDataService.ts         # Optional demonstration dataset generator
 │   ├── settlementService.ts         # Deterministic greedy settlement & 6-point verifier
-│   └── storageService.ts            # LocalStorage persistence & JSON backup helper
+│   └── storageService.ts            # LocalStorage persistence, recovery & JSON export
 ├── types/
-│   └── index.ts                     # Core TypeScript domain models & constants
+│   └── index.ts                     # Domain TypeScript interfaces & constants
 ├── utils/
-│   ├── calculations.ts              # Exact minor-unit equal split calculator
-│   ├── currency.ts                  # Currency formatting & minor-unit conversion
-│   ├── dateUtils.ts                 # Date formatting & range filtering
-│   └── validation.ts                # Form & JSON backup integrity validators
+│   ├── calculations.ts              # Exact minor-unit equal split utility
+│   ├── currency.ts                  # Currency formatting & minor-unit helpers
+│   ├── dateUtils.ts                 # Date formatting & range filtering helpers
+│   └── validation.ts                # Input & JSON backup integrity validators
 ├── App.tsx
 ├── index.css
 └── main.tsx
@@ -130,15 +193,17 @@ src/
 
 ---
 
-## LocalStorage Keys
+## LocalStorage Data Model
 
-All application state is stored locally in the browser under five namespaced keys:
+SPLITMATE persists all data locally under five namespaced keys with automatic corruption recovery and referential integrity checks:
 
-- `splitmate_groups` — Expense groups and metadata
-- `splitmate_members` — Group participants and display settings
-- `splitmate_expenses` — Recorded expenses and per-member share maps
-- `splitmate_settlements` — Completed and partial settlement history
-- `splitmate_settings` — Default currency, theme (`light` / `dark`), and profile name
+| Key | Contents |
+| :--- | :--- |
+| `splitmate_groups` | Group definitions, icons, types, currencies, and member lists |
+| `splitmate_members` | Participant profiles, avatar colors, and optional contact info |
+| `splitmate_expenses` | Shared expenses, payers, participant lists, and exact share maps |
+| `splitmate_settlements` | Completed and partial local settlement records |
+| `splitmate_settings` | Default currency, theme (`light` / `dark`), and display name |
 
 ---
 
@@ -146,9 +211,10 @@ All application state is stored locally in the browser under five namespaced key
 
 ### Prerequisites
 
-- **Node.js** 18+ and **npm** (or **Bun**)
+- **Node.js** `18+`
+- **npm** (or **Bun**)
 
-### Installation & Local Development
+### Run Locally
 
 ```bash
 # 1. Clone the repository
@@ -162,23 +228,29 @@ npm install
 npm run dev
 ```
 
-The application will be available at `http://localhost:3000`.
+Open **`http://localhost:3000`** in your browser.
 
-### Production Build & Type Check
+### Scripts
 
-```bash
-# Type-check TypeScript
-npm run lint
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` | Starts the Vite development server on port `3000` |
+| `npm run build` | Builds the optimized production bundle into `dist/` |
+| `npm run preview` | Previews the production build locally |
+| `npm run lint` | Runs TypeScript static type-checking (`tsc --noEmit`) |
 
-# Build production bundle
-npm run build
+---
 
-# Preview production build locally
-npm run preview
-```
+## Deployment
+
+SPLITMATE is a static client-side Single Page Application and deploys directly to **Vercel**, Netlify, or GitHub Pages with zero environment variables required.
+
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **Live Production URL:** [https://splitmate-group-expense-bill-splitt.vercel.app/](https://splitmate-group-expense-bill-splitt.vercel.app/)
 
 ---
 
 ## Disclaimer
 
-SPLITMATE is a local expense tracking and calculation tool. Marking a settlement as completed records the payment locally in your browser to update group balances and **does not transfer real money** or connect to any bank or payment processor.
+SPLITMATE is a local browser-based expense ledger and settlement calculator. Marking a settlement as completed records the transaction locally to update balances and **does not perform real financial transfers** or connect to any banking or payment service.
