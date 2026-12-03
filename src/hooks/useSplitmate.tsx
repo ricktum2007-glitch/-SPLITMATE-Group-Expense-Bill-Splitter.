@@ -90,6 +90,7 @@ interface SplitmateContextValue {
   expenses: Expense[];
   settlements: Settlement[];
   settings: AppSettings;
+  isDemoMode: boolean;
   toasts: ToastMessage[];
   dashboardTotalsByCurrency: CurrencyTotals[];
   allSettlementPlans: Record<string, SettlementPlanResult>;
@@ -99,6 +100,13 @@ interface SplitmateContextValue {
   // Toast actions
   addToast: (toast: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
+
+  // Onboarding & Session actions
+  completeOnboarding: (input: {
+    currentUserName: string;
+    defaultCurrency: CurrencyCode;
+  }) => void;
+  startFreshSession: () => void;
 
   // Group actions
   createGroup: (input: CreateGroupInput) => Group;
@@ -149,6 +157,7 @@ export const SplitmateProvider: React.FC<{ children: React.ReactNode }> = ({
   const [expenses, setExpenses] = useState<Expense[]>(initial.expenses);
   const [settlements, setSettlements] = useState<Settlement[]>(initial.settlements);
   const [settings, setSettings] = useState<AppSettings>(initial.settings);
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const addToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
@@ -175,26 +184,26 @@ export const SplitmateProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [initial.recoveredFromCorruption, addToast]);
 
-  // Persist to LocalStorage whenever collections change
+  // Persist to LocalStorage whenever real user collections change (never persist temporary demo data)
   useEffect(() => {
-    saveGroups(groups);
-  }, [groups]);
+    if (!isDemoMode) saveGroups(groups);
+  }, [groups, isDemoMode]);
 
   useEffect(() => {
-    saveMembers(members);
-  }, [members]);
+    if (!isDemoMode) saveMembers(members);
+  }, [members, isDemoMode]);
 
   useEffect(() => {
-    saveExpenses(expenses);
-  }, [expenses]);
+    if (!isDemoMode) saveExpenses(expenses);
+  }, [expenses, isDemoMode]);
 
   useEffect(() => {
-    saveSettlements(settlements);
-  }, [settlements]);
+    if (!isDemoMode) saveSettlements(settlements);
+  }, [settlements, isDemoMode]);
 
   useEffect(() => {
-    saveSettings(settings);
-  }, [settings]);
+    if (!isDemoMode) saveSettings(settings);
+  }, [settings, isDemoMode]);
 
   // Apply light/dark theme class on <html>
   useEffect(() => {
@@ -658,13 +667,32 @@ export const SplitmateProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
+  const completeOnboarding = useCallback(
+    (input: { currentUserName: string; defaultCurrency: CurrencyCode }) => {
+      setIsDemoMode(false);
+      setSettings((prev) => ({
+        ...prev,
+        currentUserName: input.currentUserName.trim() || 'You',
+        defaultCurrency: input.defaultCurrency,
+        hasCompletedOnboarding: true,
+        isSampleData: false,
+      }));
+    },
+    []
+  );
+
   const applyImportedBackup = useCallback(
     (backup: SplitmateBackup) => {
+      setIsDemoMode(false);
       setGroups(backup.groups);
       setMembers(backup.members);
       setExpenses(backup.expenses);
       setSettlements(backup.settlements);
-      setSettings(backup.settings);
+      setSettings({
+        ...backup.settings,
+        hasCompletedOnboarding: true,
+        isSampleData: false,
+      });
       addToast({
         type: 'success',
         title: 'Backup Restored',
@@ -676,20 +704,37 @@ export const SplitmateProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const clearAllData = useCallback(() => {
     clearAllStorage();
+    setIsDemoMode(false);
     setGroups([]);
     setMembers([]);
     setExpenses([]);
     setSettlements([]);
-    setSettings({ ...DEFAULT_SETTINGS });
+    setSettings({ ...DEFAULT_SETTINGS, hasCompletedOnboarding: false });
     addToast({
       type: 'info',
-      title: 'All Data Cleared',
-      description: 'SPLITMATE has been reset to a clean workspace.',
+      title: 'Fresh Workspace Ready',
+      description: 'All local SPLITMATE data was cleared.',
+    });
+  }, [addToast]);
+
+  const startFreshSession = useCallback(() => {
+    clearAllStorage();
+    setIsDemoMode(false);
+    setGroups([]);
+    setMembers([]);
+    setExpenses([]);
+    setSettlements([]);
+    setSettings({ ...DEFAULT_SETTINGS, hasCompletedOnboarding: false });
+    addToast({
+      type: 'info',
+      title: 'Started Fresh Session',
+      description: 'You are now in a clean new-user workspace.',
     });
   }, [addToast]);
 
   const loadSampleData = useCallback(() => {
     const sample = buildSampleDataset();
+    setIsDemoMode(true);
     setGroups(sample.groups);
     setMembers(sample.members);
     setExpenses(sample.expenses);
@@ -697,29 +742,32 @@ export const SplitmateProvider: React.FC<{ children: React.ReactNode }> = ({
     setSettings((prev) => ({
       ...prev,
       currentUserName: 'Rahul',
+      hasCompletedOnboarding: true,
       isSampleData: true,
     }));
     addToast({
-      type: 'success',
-      title: 'Sample Data Loaded',
+      type: 'info',
+      title: 'Temporary Demo Mode Active',
       description:
-        'Loaded 2 demonstration groups (Goa Beach Weekend & Indiranagar Flat 4B). Remove anytime.',
+        'Sample data is loaded in memory only and will never be saved to LocalStorage.',
     });
   }, [addToast]);
 
   const clearSampleData = useCallback(() => {
-    setGroups((prev) => prev.filter((g) => !g.id.startsWith('grp_sample_')));
-    setMembers((prev) => prev.filter((m) => !m.id.startsWith('mem_sample_')));
-    setExpenses((prev) => prev.filter((e) => !e.id.startsWith('exp_sample_')));
-    setSettlements((prev) => prev.filter((s) => !s.id.startsWith('stl_sample_')));
-    setSettings((prev) => ({
-      ...prev,
+    const restored = loadAllData();
+    setIsDemoMode(false);
+    setGroups(restored.groups);
+    setMembers(restored.members);
+    setExpenses(restored.expenses);
+    setSettlements(restored.settlements);
+    setSettings({
+      ...restored.settings,
       isSampleData: false,
-    }));
+    });
     addToast({
       type: 'info',
-      title: 'Sample Data Removed',
-      description: 'Cleared demonstration groups while keeping any groups you created.',
+      title: 'Exited Demo Mode',
+      description: 'Returned to your clean workspace.',
     });
   }, [addToast]);
 
@@ -730,6 +778,7 @@ export const SplitmateProvider: React.FC<{ children: React.ReactNode }> = ({
       expenses,
       settlements,
       settings,
+      isDemoMode,
       toasts,
       dashboardTotalsByCurrency,
       allSettlementPlans,
@@ -737,6 +786,8 @@ export const SplitmateProvider: React.FC<{ children: React.ReactNode }> = ({
       groupSummariesMap,
       addToast,
       dismissToast,
+      completeOnboarding,
+      startFreshSession,
       createGroup,
       updateGroup,
       deleteGroup,
@@ -764,6 +815,7 @@ export const SplitmateProvider: React.FC<{ children: React.ReactNode }> = ({
       expenses,
       settlements,
       settings,
+      isDemoMode,
       toasts,
       dashboardTotalsByCurrency,
       allSettlementPlans,
@@ -771,6 +823,8 @@ export const SplitmateProvider: React.FC<{ children: React.ReactNode }> = ({
       groupSummariesMap,
       addToast,
       dismissToast,
+      completeOnboarding,
+      startFreshSession,
       createGroup,
       updateGroup,
       deleteGroup,

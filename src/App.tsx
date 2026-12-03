@@ -7,6 +7,7 @@ import { ToastContainer } from './components/common/ToastContainer';
 import { GroupFormModal } from './components/groups/GroupFormModal';
 import { ExpenseFormModal } from './components/expenses/ExpenseFormModal';
 import { ExpenseDetailModal } from './components/expenses/ExpenseDetailModal';
+import { WelcomeSetup } from './components/onboarding/WelcomeSetup';
 import { Dashboard } from './pages/Dashboard';
 import { Groups } from './pages/Groups';
 import { GroupDetails } from './pages/GroupDetails';
@@ -16,10 +17,17 @@ import { Analytics } from './pages/Analytics';
 import { Settings } from './pages/Settings';
 
 const SplitmateAppShell: React.FC = () => {
-  const { groups, deleteExpense } = useSplitmate();
+  const {
+    groups,
+    settings,
+    isDemoMode,
+    deleteExpense,
+    startFreshSession,
+  } = useSplitmate();
 
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [freshConfirmOpen, setFreshConfirmOpen] = useState(false);
 
   // Shared modals
   const [groupModalOpen, setGroupModalOpen] = useState(false);
@@ -104,6 +112,22 @@ const SplitmateAppShell: React.FC = () => {
     }
   })();
 
+  // Show clean new-user setup screen before entering the workspace
+  if (!settings.hasCompletedOnboarding && !isDemoMode && groups.length === 0) {
+    return (
+      <>
+        <WelcomeSetup
+          onStartWithFirstGroup={() => {
+            setActiveSection('dashboard');
+            setSelectedGroupId(null);
+            openCreateGroupModal();
+          }}
+        />
+        <ToastContainer />
+      </>
+    );
+  }
+
   return (
     <>
       <AppLayout
@@ -120,6 +144,15 @@ const SplitmateAppShell: React.FC = () => {
             activeSection === 'group-details' && Boolean(selectedGroup)
           )
         }
+        onStartFresh={() => {
+          if (groups.length === 0 && !isDemoMode) {
+            startFreshSession();
+            setActiveSection('dashboard');
+            setSelectedGroupId(null);
+          } else {
+            setFreshConfirmOpen(true);
+          }
+        }}
       >
         {activeSection === 'dashboard' && (
           <Dashboard
@@ -217,6 +250,21 @@ const SplitmateAppShell: React.FC = () => {
         message={`Delete "${expensePendingDelete?.title ?? ''}"?`}
         details="All member balances, group totals, charts, and simplified settlement suggestions will be recalculated automatically."
         confirmLabel="Delete Expense"
+        variant="danger"
+      />
+
+      <ConfirmDialog
+        open={freshConfirmOpen}
+        onClose={() => setFreshConfirmOpen(false)}
+        onConfirm={() => {
+          startFreshSession();
+          setActiveSection('dashboard');
+          setSelectedGroupId(null);
+        }}
+        title="Start a Fresh Session?"
+        message="This will clear all local SPLITMATE groups, expenses, settlements, and settings in this browser and return to the new-user welcome screen."
+        details="If you want to keep your current records, export a JSON backup from Settings first."
+        confirmLabel="Yes, Start Fresh"
         variant="danger"
       />
 

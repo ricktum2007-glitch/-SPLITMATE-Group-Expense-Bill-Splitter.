@@ -9,6 +9,7 @@ import {
   Moon,
   Plus,
   Receipt,
+  RotateCcw,
   Settings,
   Sun,
   Users,
@@ -24,6 +25,7 @@ interface AppLayoutProps {
   breadcrumbParent?: { label: string; onClick: () => void };
   onOpenNewGroup: () => void;
   onOpenNewExpense: () => void;
+  onStartFresh: () => void;
   children: React.ReactNode;
 }
 
@@ -50,9 +52,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   breadcrumbParent,
   onOpenNewGroup,
   onOpenNewExpense,
+  onStartFresh,
   children,
 }) => {
-  const { groups, settings, updateSettings } = useSplitmate();
+  const { groups, settings, isDemoMode, updateSettings, clearSampleData } =
+    useSplitmate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -163,6 +167,17 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               <span>{settings.theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
             )}
           </button>
+          <button
+            type="button"
+            onClick={onStartFresh}
+            title="Start fresh as a new user"
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap ${
+              sidebarCollapsed ? 'justify-center' : ''
+            }`}
+          >
+            <RotateCcw className="w-[18px] h-[18px] shrink-0" />
+            {!sidebarCollapsed && <span>Start Fresh</span>}
+          </button>
         </div>
       </aside>
 
@@ -217,7 +232,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                 );
               })}
             </nav>
-            <div className="p-3 border-t border-white/10">
+            <div className="p-3 border-t border-white/10 space-y-1">
               <button
                 type="button"
                 onClick={toggleTheme}
@@ -229,6 +244,17 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                   <Moon className="w-[18px] h-[18px]" />
                 )}
                 <span>{settings.theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onStartFresh();
+                }}
+                className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/10"
+              >
+                <RotateCcw className="w-[18px] h-[18px]" />
+                <span>Start Fresh</span>
               </button>
             </div>
           </aside>
@@ -290,6 +316,21 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             )}
           </div>
         </header>
+
+        {isDemoMode && (
+          <div className="bg-[#EAF1FF] dark:bg-blue-950/60 border-b border-blue-200 dark:border-blue-900 px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <span className="text-slate-800 dark:text-slate-200">
+              <strong>Temporary Demo Mode</strong> · Sample data is not saved to your browser. Refresh or exit anytime for a fresh workspace.
+            </span>
+            <button
+              type="button"
+              onClick={clearSampleData}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            >
+              Exit Demo & Start Fresh
+            </button>
+          </div>
+        )}
 
         {/* Main Viewport */}
         <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10">

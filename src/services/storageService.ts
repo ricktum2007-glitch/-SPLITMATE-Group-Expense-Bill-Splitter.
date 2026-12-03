@@ -14,12 +14,16 @@ export const STORAGE_KEYS = {
   EXPENSES: 'splitmate_expenses',
   SETTLEMENTS: 'splitmate_settlements',
   SETTINGS: 'splitmate_settings',
+  SCHEMA_VERSION: 'splitmate_schema_version',
 } as const;
+
+export const CURRENT_SCHEMA_VERSION = '2';
 
 export const DEFAULT_SETTINGS: AppSettings = {
   defaultCurrency: 'INR',
   theme: 'light',
   currentUserName: 'You',
+  hasCompletedOnboarding: false,
   isSampleData: false,
 };
 
@@ -80,7 +84,8 @@ function safeReadSettings(): { data: AppSettings; corrupted: boolean } {
         defaultCurrency,
         theme,
         currentUserName,
-        isSampleData: Boolean(parsed.isSampleData),
+        hasCompletedOnboarding: Boolean(parsed.hasCompletedOnboarding),
+        isSampleData: false,
       },
       corrupted: false,
     };
@@ -97,11 +102,57 @@ function safeWrite(key: string, value: unknown): void {
   }
 }
 
+function checkFreshStartQueryParam(): boolean {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fresh = params.get('fresh') || params.get('reset');
+    if (fresh === '1' || fresh === 'true') {
+      params.delete('fresh');
+      params.delete('reset');
+      const remaining = params.toString();
+      const nextUrl = `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+      return true;
+    }
+  } catch {
+    // Ignore history API restrictions in sandboxed environments
+  }
+  return false;
+}
+
 /**
  * Loads all SPLITMATE data from LocalStorage, handles missing/corrupted JSON safely,
- * deduplicates IDs, and reconciles referential integrity without discarding valid records.
+ * guarantees a fresh start for new users or stale pre-v2 sessions, strips any leftover
+ * sample data, deduplicates IDs, and reconciles referential integrity.
  */
 export function loadAllData(): LoadedSplitmateData {
+  const forceFresh = checkFreshStartQueryParam();
+  const storedVersion = window.localStorage.getItem(STORAGE_KEYS.SCHEMA_VERSION);
+
+  // Guarantee a clean fresh start for brand-new browsers, ?fresh=1 links,
+  // or browsers that only held stale pre-v2 test/sample data.
+  if (forceFresh || storedVersion !== CURRENT_SCHEMA_VERSION) {
+    clearAllStorage();
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEYS.SCHEMA_VERSION,
+        CURRENT_SCHEMA_VERSION
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+    const cleanSettings = { ...DEFAULT_SETTINGS };
+    safeWrite(STORAGE_KEYS.SETTINGS, cleanSettings);
+    return {
+      groups: [],
+      members: [],
+      expenses: [],
+      settlements: [],
+      settings: cleanSettings,
+      recoveredFromCorruption: false,
+    };
+  }
+
   const groupsRes = safeReadArray<Group>(STORAGE_KEYS.GROUPS);
   const membersRes = safeReadArray<Member>(STORAGE_KEYS.MEMBERS);
   const expensesRes = safeReadArray<Expense>(STORAGE_KEYS.EXPENSES);
@@ -115,7 +166,7 @@ export function loadAllData(): LoadedSplitmateData {
     settlementsRes.corrupted ||
     settingsRes.corrupted;
 
-  // Deduplicate and sanitize groups
+  // Deduplicate and sanitize groups (never restore sample groups from LocalStorage)
   const seenGroupIds = new Set<string>();
   const validGroups: Group[] = [];
   for (const g of groupsRes.data) {
@@ -123,6 +174,7 @@ export function loadAllData(): LoadedSplitmateData {
       g &&
       typeof g.id === 'string' &&
       g.id.trim() &&
+      !g.id.startsWith('grp_sample_') &&
       !seenGroupIds.has(g.id) &&
       typeof g.name === 'string' &&
       g.name.trim() &&
@@ -145,6 +197,7 @@ export function loadAllData(): LoadedSplitmateData {
       m &&
       typeof m.id === 'string' &&
       m.id.trim() &&
+      !m.id.startsWith('mem_sample_') &&
       !seenMemberIds.has(m.id) &&
       typeof m.groupId === 'string' &&
       seenGroupIds.has(m.groupId) &&
@@ -176,6 +229,7 @@ export function loadAllData(): LoadedSplitmateData {
       e &&
       typeof e.id === 'string' &&
       e.id.trim() &&
+      !e.id.startsWith('exp_sample_') &&
       !seenExpenseIds.has(e.id) &&
       seenGroupIds.has(e.groupId) &&
       memberGroupMap.get(e.paidBy) === e.groupId &&
@@ -201,6 +255,7 @@ export function loadAllData(): LoadedSplitmateData {
       s &&
       typeof s.id === 'string' &&
       s.id.trim() &&
+      !s.id.startsWith('stl_sample_') &&
       !seenSettlementIds.has(s.id) &&
       seenGroupIds.has(s.groupId) &&
       memberGroupMap.get(s.fromMemberId) === s.groupId &&
@@ -216,9 +271,15 @@ export function loadAllData(): LoadedSplitmateData {
     }
   }
 
-  // Persist default settings if missing
+  // If user already has real groups, treat onboarding as completed
+  const effectiveSettings: AppSettings = {
+    ...settingsRes.data,
+    hasCompletedOnboarding:
+      settingsRes.data.hasCompletedOnboarding || reconciledGroups.length > 0,
+  };
+
   if (window.localStorage.getItem(STORAGE_KEYS.SETTINGS) === null) {
-    safeWrite(STORAGE_KEYS.SETTINGS, settingsRes.data);
+    safeWrite(STORAGE_KEYS.SETTINGS, effectiveSettings);
   }
 
   return {
@@ -226,7 +287,7 @@ export function loadAllData(): LoadedSplitmateData {
     members: validMembers,
     expenses: validExpenses,
     settlements: validSettlements,
-    settings: settingsRes.data,
+    settings: effectiveSettings,
     recoveredFromCorruption,
   };
 }
@@ -257,6 +318,14 @@ export function clearAllStorage(): void {
   window.localStorage.removeItem(STORAGE_KEYS.EXPENSES);
   window.localStorage.removeItem(STORAGE_KEYS.SETTLEMENTS);
   window.localStorage.removeItem(STORAGE_KEYS.SETTINGS);
+  try {
+    window.localStorage.setItem(
+      STORAGE_KEYS.SCHEMA_VERSION,
+      CURRENT_SCHEMA_VERSION
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export function buildBackupPayload(data: {

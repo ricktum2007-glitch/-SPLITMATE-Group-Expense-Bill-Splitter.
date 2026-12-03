@@ -6,8 +6,6 @@ import {
   CheckCircle2,
   FolderPlus,
   Receipt,
-  Sparkles,
-  Trash2,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -39,8 +37,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
     dashboardTotalsByCurrency,
     allSettlementPlans,
     groupSummariesMap,
-    loadSampleData,
-    clearSampleData,
   } = useSplitmate();
 
   const recentExpenses = useMemo(() => {
@@ -68,11 +64,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
       .slice(0, 4);
   }, [settlements]);
 
-  const hasSampleGroups = useMemo(
-    () => groups.some((g) => g.id.startsWith('grp_sample_')),
-    [groups]
-  );
-
   // First-launch empty state
   if (groups.length === 0) {
     return (
@@ -83,7 +74,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
               SPLITMATE · Split Fair. Settle Easy.
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              Track shared group expenses and settle debts in fewer transfers.
+              {settings.currentUserName !== 'You'
+                ? `Welcome, ${settings.currentUserName}. Ready to split your first bill?`
+                : 'Track shared group expenses and settle debts in fewer transfers.'}
             </h2>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
               Create your first group for a trip, shared apartment, dinner, or event. SPLITMATE keeps all your records locally in this browser, calculates exact balances down to the smallest currency unit, and simplifies who owes whom.
@@ -97,14 +90,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
               >
                 <FolderPlus className="w-4 h-4" />
                 Create Your First Group
-              </button>
-              <button
-                type="button"
-                onClick={loadSampleData}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-              >
-                <Sparkles className="w-4 h-4 text-[#356AE6] dark:text-blue-400" />
-                Load Sample Data
               </button>
             </div>
           </div>
@@ -145,26 +130,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Sample Data Banner (only when sample groups are present) */}
-      {hasSampleGroups && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#EAF1FF] dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 text-sm">
-          <div className="text-slate-800 dark:text-slate-200">
-            <span className="font-semibold">Sample Data Mode active</span>
-            <span className="text-slate-600 dark:text-slate-400">
-              {' '}
-              · Exploring pre-filled demonstration groups. You can remove sample data anytime.
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={clearSampleData}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            Remove Sample Data
-          </button>
-        </div>
-      )}
 
       {/* Multi-currency clarification notice */}
       {isMultiCurrency && (

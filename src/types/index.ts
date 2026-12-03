@@ -94,6 +94,7 @@ export interface AppSettings {
   defaultCurrency: CurrencyCode;
   theme: ThemeMode;
   currentUserName: string;
+  hasCompletedOnboarding?: boolean;
   isSampleData?: boolean;
 }
 

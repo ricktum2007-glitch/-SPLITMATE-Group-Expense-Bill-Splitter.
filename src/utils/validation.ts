@@ -317,7 +317,8 @@ export function validateBackupPayload(raw: unknown): {
         typeof settings.currentUserName === 'string' && settings.currentUserName.trim()
           ? settings.currentUserName.trim()
           : 'You',
-      isSampleData: Boolean(settings.isSampleData),
+      hasCompletedOnboarding: true,
+      isSampleData: false,
     },
   };
 

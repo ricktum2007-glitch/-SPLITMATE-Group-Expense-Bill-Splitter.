@@ -20,6 +20,7 @@ export const Settings: React.FC = () => {
     expenses,
     settlements,
     settings,
+    isDemoMode,
     updateSettings,
     exportBackup,
     validateImportJson,
@@ -35,8 +36,6 @@ export const Settings: React.FC = () => {
   const [pendingImport, setPendingImport] = useState<SplitmateBackup | null>(null);
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
-
-  const hasSampleGroups = groups.some((g) => g.id.startsWith('grp_sample_'));
 
   const handleSaveProfileName = (e: React.FormEvent) => {
     e.preventDefault();
@@ -225,22 +224,22 @@ export const Settings: React.FC = () => {
       <section className="p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-xl">
           <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            Demonstration Sample Data
+            Temporary Interactive Demo
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-            Optionally populate realistic sample groups (including the 4-member Goa Weekend scenario) to test balance math, charts, and simplified settlements.
+            Preview sample groups (Goa Beach Weekend &amp; Indiranagar Flat 4B) in memory to test balance math, charts, and simplified settlements. Demo data is never saved to LocalStorage and clears automatically on refresh.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
-          {hasSampleGroups ? (
+          {isDemoMode ? (
             <button
               type="button"
               onClick={clearSampleData}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
             >
               <Trash2 className="w-4 h-4" />
-              Remove Sample Data
+              Exit Demo Mode
             </button>
           ) : (
             <button
@@ -249,7 +248,7 @@ export const Settings: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
             >
               <Sparkles className="w-4 h-4 text-[#356AE6] dark:text-blue-400" />
-              Load Sample Data
+              Try Temporary Demo
             </button>
           )}
         </div>
